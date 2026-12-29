@@ -16,27 +16,32 @@ nav{bottom:0;background:#000;padding:10px;justify-content:space-around}nav butto
 #pl{bottom:74px;margin:0 8px;padding:8px;background:#1b1b1d;border-radius:20px}
 #pl img{width:48px;height:48px;border-radius:12px;background:#333}#pl div{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pl button{width:48px;padding:0}
+.light body{background:#fff;color:#000}.light .c,.light #pl{background:#eee}.light nav{background:#fff}.light input{background:#fff}.light button{color:#000}
+input[type=date]{color-scheme:dark}.light input[type=date]{color-scheme:light}
 </style><main id="v"></main>
 <div id="pl"><img id="art" alt=""><div id="tr">Включи музыку<br><span class="m">Яндекс Музыка</span></div><button onclick="N('prev')">⏮</button><button class="p" id="pp" onclick="N('playPause')">▶</button><button onclick="N('next')">⏭</button></div>
-<nav><button onclick="home()">Сегодня</button><button onclick="list('m')">Математика</button><button onclick="list('f')">Физика</button></nav>
+<nav><button onclick="home()">Сегодня</button><button onclick="list('m')">Математика</button><button onclick="list('f')">Физика</button><button onclick="me()">Профиль</button></nav>
 <script src="tasks.js"></script><script>
 const v=document.getElementById('v'),$=i=>document.getElementById(i);
 const N=n=>window.Native&&Native[n]();
 let done={};try{done=JSON.parse(localStorage.done||'{}')}catch(e){}
-let cur,k;
+let cur,k,g,me_={};try{me_=JSON.parse(localStorage.me||'{}')}catch(e){}
+const keep=()=>localStorage.me=JSON.stringify(me_),theme=()=>document.documentElement.classList.toggle('light',!!me_.light);theme();
+function me(){tab(3);v.innerHTML=`<h1>Профиль</h1><div class="c">Имя<input id="nm">Дата экзамена<input id="dt" type="date"><button class="p" onclick="me_.name=$('nm').value.trim();me_.date=$('dt').value;keep();home()">Сохранить</button></div><button onclick="me_.light=!me_.light;keep();theme()">Сменить тему</button>`;$('nm').value=me_.name||'';$('dt').value=me_.date||''}
+window.onBass=(()=>{let avg=0;return x=>{const hit=x>avg*1.25+.05;avg+=(x-avg)*.15;document.querySelectorAll('.hero i').forEach(e=>{e.style.transition='scale .12s';e.style.scale=hit?1+x*.25:1})}})();
 const key=(i,j)=>T[i].h+':'+j;
 const count=i=>T[i].q.filter((_,j)=>done[key(i,j)]).length;
 function tab(n){document.querySelectorAll('nav button').forEach((b,i)=>b.className=i==n?'on':'');scrollTo(0,0)}
 function home(){tab(0);const all=T.reduce((s,t)=>s+t.q.length,0),d=T.reduce((s,_,i)=>s+count(i),0);
-v.innerHTML=`<h1>Сегодня</h1><div class="hero"><i></i><i></i><button class="p" onclick="next()">Заниматься</button></div><div class="c">Решено ${d} из ${all}<div class="m">Прогресс сохраняется на телефоне</div></div><button class="w" onclick="N('access')">Подключить плеер</button>`}
+v.innerHTML=`<h1 id="hi"></h1><div class="hero"><i></i><i></i><button class="p" onclick="next()">Заниматься</button></div><div class="c">${me_.date?'До экзамена дней: '+Math.max(0,Math.ceil((new Date(me_.date)-Date.now())/864e5)):'Укажи дату экзамена в профиле'}</div><div class="c">Новых задач решено: ${done.extra||0}<br>Решено ${d} из ${all}<div class="m">Прогресс сохраняется на телефоне</div></div><button class="w" onclick="N('access')">Подключить плеер</button>`;$('hi').textContent=me_.name?'Привет, '+me_.name:'Сегодня'}
 function next(){const i=T.findIndex((t,i)=>count(i)<t.q.length);i<0?home():open_(i)}
 function list(s){tab(s=='m'?1:2);v.innerHTML=`<h1>${s=='m'?'Профильная математика':'Физика'}</h1>`+T.map((t,i)=>t.s==s?`<button class="w" onclick="open_(${i})">${t.n} ${t.h} <span class="m">${count(i)}/${t.q.length}</span></button>`:'').join('')}
-function open_(i){cur=i;const j=T[i].q.findIndex((_,j)=>!done[key(i,j)]);k=j<0?0:j;task()}
-function task(){const t=T[cur],q=t.q[k];scrollTo(0,0);
-v.innerHTML=`<h1>${t.h}</h1><div class="c">${t.t}</div><div class="c">${q[0]}<input id="in" placeholder="Ответ" inputmode="text"><button class="p" onclick="check()">Проверить</button> <button onclick="sol()">Решение</button><p id="r"></p></div><button onclick="k=(k+1)%T[cur].q.length;task()">Следующая задача</button>`}
+function open_(i){cur=i;const j=T[i].q.findIndex((_,j)=>!done[key(i,j)]);k=j<0?0:j;g=null;task()}
+function task(){const t=T[cur],q=g||t.q[k];scrollTo(0,0);
+v.innerHTML=`<h1>${t.h}</h1><div class="c">${t.t}</div><div class="c">${q[0]}<input id="in" placeholder="Ответ" inputmode="text"><button class="p" onclick="check()">Проверить</button> <button onclick="sol()">Решение</button><p id="r"></p></div><button onclick="g=null;k=(k+1)%T[cur].q.length;task()">Следующая задача</button> <button onclick="g=T[cur].g();task()">Новые числа</button>`}
 const norm=s=>Number(String(s).replace(/\s/g,'').replace(',','.').replace('−','-')||NaN);
-function check(){const ok=norm($('in').value)===norm(T[cur].q[k][1]);$('r').textContent=ok?'✓ Верно':'✗ Пока неверно, перечитай теорию';$('r').style.color=ok?'#3ddc84':'#ff5c6c';if(ok){done[key(cur,k)]=1;localStorage.done=JSON.stringify(done)}}
-function sol(){$('r').style.color='#fff';$('r').textContent=T[cur].q[k][2]}
+function check(){const ok=norm($('in').value)===norm((g||T[cur].q[k])[1]);$('r').textContent=ok?'✓ Верно':'✗ Пока неверно, перечитай теорию';$('r').style.color=ok?'#3ddc84':'#ff5c6c';if(ok){if(!g)done[key(cur,k)]=1;else if(!g.ok){g.ok=1;done.extra=(done.extra||0)+1}localStorage.done=JSON.stringify(done)}}
+function sol(){$('r').style.color='#fff';$('r').textContent=(g||T[cur].q[k])[2]}
 window.onTrack=(t,a,art,p)=>{const b=$('tr');b.textContent=t||'Включи музыку';b.insertAdjacentHTML('beforeend','<br><span class="m"></span>');b.lastChild.textContent=a||'Яндекс Музыка';
 $('pp').textContent=p?'❚❚':'▶';document.body.classList.toggle('play',p);$('art').src=art;if(art)color(art)};
 function color(src){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(im,0,0,24,24);
