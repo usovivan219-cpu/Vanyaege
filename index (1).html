@@ -1,0 +1,46 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--a:244,140,180}*{box-sizing:border-box}
+body{margin:0;background:#000;color:#fff;font:16px system-ui;padding:20px 16px 180px}
+h1{font-size:28px}.c{background:#141414;border-radius:20px;padding:16px;margin:12px 0}.m{color:#8a8a8a;font-size:13px}
+button{min-height:48px;border:0;border-radius:99px;padding:0 20px;font:700 16px system-ui;color:#fff;background:rgba(var(--a),.22);transition:.3s}
+button:active{transform:scale(.95)}.p{background:rgb(var(--a));color:#000}.w{width:100%;margin-top:8px;text-align:left}
+input{width:100%;height:52px;border-radius:14px;border:0;background:#222;color:#fff;font-size:22px;padding:0 14px;margin:12px 0}
+.hero{height:260px;display:grid;place-items:center;position:relative}
+.hero i{position:absolute;width:190px;height:190px;border-radius:46% 54% 52% 48%;background:rgba(var(--a),.16);animation:o 6s ease-in-out infinite alternate paused}
+.hero i+i{width:250px;height:250px;animation-duration:8s}.play .hero i{animation-play-state:running}
+@keyframes o{to{transform:rotate(90deg) scale(1.12);border-radius:55% 45% 42% 58%}}
+.hero button{position:relative;min-height:80px;font-size:20px}
+#pl,nav{position:fixed;left:0;right:0;display:flex;align-items:center;gap:8px}
+nav{bottom:0;background:#000;padding:10px;justify-content:space-around}nav button{background:none;color:#777}nav .on{color:rgb(var(--a))}
+#pl{bottom:74px;margin:0 8px;padding:8px;background:#1b1b1d;border-radius:20px}
+#pl img{width:48px;height:48px;border-radius:12px;background:#333}#pl div{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pl button{width:48px;padding:0}
+</style><main id="v"></main>
+<div id="pl"><img id="art" alt=""><div id="tr">Включи музыку<br><span class="m">Яндекс Музыка</span></div><button onclick="N('prev')">⏮</button><button class="p" id="pp" onclick="N('playPause')">▶</button><button onclick="N('next')">⏭</button></div>
+<nav><button onclick="home()">Сегодня</button><button onclick="list('m')">Математика</button><button onclick="list('f')">Физика</button></nav>
+<script src="tasks.js"></script><script>
+const v=document.getElementById('v'),$=i=>document.getElementById(i);
+const N=n=>window.Native&&Native[n]();
+let done={};try{done=JSON.parse(localStorage.done||'{}')}catch(e){}
+let cur,k;
+const key=(i,j)=>T[i].h+':'+j;
+const count=i=>T[i].q.filter((_,j)=>done[key(i,j)]).length;
+function tab(n){document.querySelectorAll('nav button').forEach((b,i)=>b.className=i==n?'on':'');scrollTo(0,0)}
+function home(){tab(0);const all=T.reduce((s,t)=>s+t.q.length,0),d=T.reduce((s,_,i)=>s+count(i),0);
+v.innerHTML=`<h1>Сегодня</h1><div class="hero"><i></i><i></i><button class="p" onclick="next()">Заниматься</button></div><div class="c">Решено ${d} из ${all}<div class="m">Прогресс сохраняется на телефоне</div></div><button class="w" onclick="N('access')">Подключить плеер</button>`}
+function next(){const i=T.findIndex((t,i)=>count(i)<t.q.length);i<0?home():open_(i)}
+function list(s){tab(s=='m'?1:2);v.innerHTML=`<h1>${s=='m'?'Профильная математика':'Физика'}</h1>`+T.map((t,i)=>t.s==s?`<button class="w" onclick="open_(${i})">${t.n} ${t.h} <span class="m">${count(i)}/${t.q.length}</span></button>`:'').join('')}
+function open_(i){cur=i;const j=T[i].q.findIndex((_,j)=>!done[key(i,j)]);k=j<0?0:j;task()}
+function task(){const t=T[cur],q=t.q[k];scrollTo(0,0);
+v.innerHTML=`<h1>${t.h}</h1><div class="c">${t.t}</div><div class="c">${q[0]}<input id="in" placeholder="Ответ" inputmode="text"><button class="p" onclick="check()">Проверить</button> <button onclick="sol()">Решение</button><p id="r"></p></div><button onclick="k=(k+1)%T[cur].q.length;task()">Следующая задача</button>`}
+const norm=s=>Number(String(s).replace(/\s/g,'').replace(',','.').replace('−','-')||NaN);
+function check(){const ok=norm($('in').value)===norm(T[cur].q[k][1]);$('r').textContent=ok?'✓ Верно':'✗ Пока неверно, перечитай теорию';$('r').style.color=ok?'#3ddc84':'#ff5c6c';if(ok){done[key(cur,k)]=1;localStorage.done=JSON.stringify(done)}}
+function sol(){$('r').style.color='#fff';$('r').textContent=T[cur].q[k][2]}
+window.onTrack=(t,a,art,p)=>{const b=$('tr');b.textContent=t||'Включи музыку';b.insertAdjacentHTML('beforeend','<br><span class="m"></span>');b.lastChild.textContent=a||'Яндекс Музыка';
+$('pp').textContent=p?'❚❚':'▶';document.body.classList.toggle('play',p);$('art').src=art;if(art)color(art)};
+function color(src){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(im,0,0,24,24);
+const d=x.getImageData(0,0,24,24).data;let best=-1,rgb=[244,140,180];for(let i=0;i<d.length;i+=4){const p=[d[i],d[i+1],d[i+2]],s=Math.max(...p)-Math.min(...p);if(s>best){best=s;rgb=p}}
+if(best<40)rgb=[220,220,220];const m=Math.max(...rgb);document.documentElement.style.setProperty('--a',rgb.map(n=>Math.round(n*(255/m)*.75+60)).join(','))};im.src=src}
+home();
+</script></html>
