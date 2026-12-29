@@ -33,6 +33,8 @@ jobs:
           X
           cat > app/src/main/AndroidManifest.xml <<'X'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+            <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
             <application android:label="ЕГЭ" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -50,6 +52,7 @@ jobs:
           import android.content.*;
           import android.graphics.Bitmap;
           import android.media.MediaMetadata;
+          import android.media.audiofx.Visualizer;
           import android.media.session.*;
           import android.os.*;
           import android.util.Base64;
@@ -57,7 +60,7 @@ jobs:
           import org.json.JSONObject;
 
           public class MainActivity extends Activity {
-            WebView w; MediaController mc; String last = "";
+            WebView w; MediaController mc; Visualizer vis; String last = "";
             final Handler h = new Handler(Looper.getMainLooper());
             final Runnable poll = new Runnable() { public void run() { push(); h.postDelayed(this, 1000); } };
             protected void onCreate(Bundle b) {
@@ -68,9 +71,28 @@ jobs:
               w.addJavascriptInterface(new Bridge(), "Native");
               w.setWebViewClient(new WebViewClient() { public void onPageFinished(WebView v, String u) { last = ""; } });
               w.loadUrl("file:///android_asset/index.html");
+              requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 1);
             }
-            protected void onResume() { super.onResume(); h.post(poll); }
-            protected void onPause() { h.removeCallbacks(poll); super.onPause(); }
+            protected void onResume() { super.onResume(); h.post(poll); listen(); }
+            protected void onPause() { h.removeCallbacks(poll); if (vis != null) { vis.release(); vis = null; } super.onPause(); }
+            public void onRequestPermissionsResult(int c, String[] p, int[] r) { listen(); }
+            void listen() {
+              if (vis != null || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != 0) return;
+              try {
+                vis = new Visualizer(0);
+                vis.setEnabled(false);
+                vis.setCaptureSize(Visualizer.getCaptureSizeRange()[1]);
+                vis.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
+                  public void onWaveFormDataCapture(Visualizer v, byte[] d, int r) {}
+                  public void onFftDataCapture(Visualizer v, byte[] f, int r) {
+                    double s = 0;
+                    for (int k = 1; k <= 5; k++) s += Math.hypot(f[2 * k], f[2 * k + 1]);
+                    w.evaluateJavascript("window.onBass&&onBass(" + Math.min(1, s / 400) + ")", null);
+                  }
+                }, Visualizer.getMaxCaptureRate(), false, true);
+                vis.setEnabled(true);
+              } catch (Exception e) { if (vis != null) vis.release(); vis = null; }
+            }
             void push() {
               String t = "", a = "", art = ""; boolean p = false; mc = null;
               try {
