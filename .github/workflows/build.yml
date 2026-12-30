@@ -15,7 +15,7 @@ jobs:
         run: |
           J=app/src/main/java/com/vanya/ege
           mkdir -p $J app/src/main/assets
-          cp index.html tasks.js wave.js extra.js fx.js plus.js app/src/main/assets/
+          cp index.html tasks.js wave.js extra.js fx.js plus.js learn.js app/src/main/assets/
           cat > settings.gradle <<'X'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
