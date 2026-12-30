@@ -4,12 +4,12 @@ document.head.insertAdjacentHTML('beforeend','<style>select,textarea{width:100%;
 document.querySelector('nav').insertAdjacentHTML('beforeend','<button onclick="rush()">Раш</button>');
 /* ключ хранится только на телефоне */
 let cfg={};try{cfg=JSON.parse(localStorage.ai||'{}')}catch(e){}
-const oldMe=me;me=()=>{oldMe();v.insertAdjacentHTML('beforeend','<div class="c">ИИ DeepSeek<input id="key" type="password" placeholder="API-ключ"><input id="mod" placeholder="Модель"><button class="p" id="ks">Сохранить ключ</button></div>');
-$('key').value=cfg.key||'';$('mod').value=cfg.model||'deepseek-flash';$('ks').onclick=()=>{cfg={key:$('key').value.trim(),model:$('mod').value.trim()};localStorage.ai=JSON.stringify(cfg);$('ks').textContent='Сохранено'}};
+const oldMe=me;me=()=>{oldMe();v.insertAdjacentHTML('beforeend','<div class="c">ИИ DeepSeek<input id="url" placeholder="Свой сайт (пусто = DeepSeek)"><input id="key" type="password" placeholder="API-ключ"><input id="mod" placeholder="Модель"><button class="p" id="ks">Сохранить ключ</button></div>');
+$('url').value=cfg.url||'';$('key').value=cfg.key||'';$('mod').value=cfg.model||'deepseek-flash';$('ks').onclick=()=>{cfg={url:$('url').value.trim(),key:$('key').value.trim(),model:$('mod').value.trim()};localStorage.ai=JSON.stringify(cfg);$('ks').textContent='Сохранено'}};
 async function ask(text){const out=$('aiout');if(!cfg.key){out.textContent='Впиши API-ключ в «Профиле».';return}
 out.textContent='Думаю…';const stop=new AbortController(),tm=setTimeout(()=>stop.abort(),45000);
-try{const r=await fetch('https://api.deepseek.com/chat/completions',{method:'POST',signal:stop.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.key},
-body:JSON.stringify({model:cfg.model||'deepseek-flash',thinking:{type:'disabled'},max_tokens:900,messages:[{role:'system',content:'Ты репетитор ЕГЭ. Отвечай по-русски, коротко, формулы обычными символами без LaTeX. Не называй ответ и не давай полное решение, пока тебя прямо об этом не попросят.'},{role:'user',content:text}]})});
+try{const r=await fetch(cfg.url?cfg.url.replace(/\/+$/,'').replace(/(\/chat\/completions)?$/,'/chat/completions'):'https://api.deepseek.com/chat/completions',{method:'POST',signal:stop.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.key},
+body:JSON.stringify({model:cfg.model||'deepseek-flash',thinking:cfg.url?undefined:{type:'disabled'},max_tokens:900,messages:[{role:'system',content:'Ты репетитор ЕГЭ. Отвечай по-русски, коротко, формулы обычными символами без LaTeX. Не называй ответ и не давай полное решение, пока тебя прямо об этом не попросят.'},{role:'user',content:text}]})});
 if(!r.ok)throw Error(r.status==401?'неверный ключ':r.status==402?'на счёте нет денег':'ошибка '+r.status);
 out.textContent=(await r.json()).choices[0].message.content+'\n\nИИ может ошибаться.'}
 catch(e){out.textContent='Не получилось: '+(e.name=='AbortError'?'нет ответа':e.message)}clearTimeout(tm)}
