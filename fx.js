@@ -13,7 +13,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let dir=0,first;
 new MutationObserver(()=>{if(calm||v.firstElementChild===first)return;first=v.firstElementChild;
 [...v.children].forEach((e,i)=>e.animate([{opacity:0,translate:dir?`${dir*60}px 0`:'0 18px'},{opacity:1,translate:'0 0'}],{duration:240,delay:Math.min(i,8)*30,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}));dir=0}).observe(v,{childList:true});
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||calm)return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2,c=document.createElement('span');c.className='rip';
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||calm)return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2,c=document.createElement('span');c.className='rip';
 c.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;b.append(c);c.animate([{transform:'scale(0)'},{transform:'scale(1)',opacity:0}],450).onfinish=()=>c.remove()});
 const oldCheck=check;check=()=>{oldCheck();const ok=$('r').textContent.startsWith('✓');
 if(!ok){$('in').animate([0,-10,10,-6,6,0].map(x=>({translate:x+'px 0'})),300);navigator.vibrate?.(120);return}
