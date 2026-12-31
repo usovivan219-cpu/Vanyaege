@@ -15,7 +15,7 @@ jobs:
         run: |
           J=app/src/main/java/com/vanya/ege
           mkdir -p $J app/src/main/assets
-          cp index.html tasks.js wave.js extra.js fx.js plus.js learn.js app/src/main/assets/
+          cp index.html tasks.js wave.js extra.js fx.js plus.js learn.js exam.js part2.js core.js app/src/main/assets/
           cat > settings.gradle <<'X'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
@@ -111,6 +111,9 @@ jobs:
               for (int k = from; k <= to && 2 * k + 1 < f.length; k++) { double m = Math.hypot(f[2 * k], f[2 * k + 1]); s += m * m; n++; }
               return n == 0 ? 0f : (float) Math.min(1.0, Math.sqrt(s / n) / 80.0);
             }
+            public void onBackPressed() {
+              w.evaluateJavascript("window.vfBack?vfBack():false", r -> { if (!"true".equals(r)) finish(); });
+            }
             protected void onActivityResult(int req, int res, Intent data) {
               if (req == 1 && files != null) { files.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data)); files = null; }
               if (req == 2 && res == RESULT_OK && data != null) {
@@ -143,6 +146,9 @@ jobs:
               if (!s.equals(last)) { last = s; w.evaluateJavascript("window.onTrack&&onTrack(" + s + ")", null); }
             }
             class Bridge {
+              @JavascriptInterface public void openUrl(String u) { h.post(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u))); } catch (Exception e) { }
+              }); }
               @JavascriptInterface public void saveFile(String name, String text) { h.post(() -> {
                 backup = text;
                 startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name), 2);
