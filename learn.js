@@ -2,6 +2,15 @@
 // Страницы темы: 1. Теория (открыта полностью, с красной кнопкой к практике) -> 2. Практика -> 3. Проверка
 (()=>{
 document.head.insertAdjacentHTML('beforeend',`<style>
+body{font-size:19px;line-height:1.5}h1{font-size:30px;line-height:1.2}button{font-size:18px;min-height:56px}nav button{font-size:13px}#pl button{min-height:48px}
+.c{font-size:20px}input{font-size:26px!important;height:60px}
+.bc{background:#141414;border-radius:24px;padding:20px}.bc h3{margin:0 0 10px;font-size:23px;line-height:1.25;color:rgb(var(--a))}.bc p{margin:0 0 14px;font-size:20px}
+.fm{background:rgba(var(--a),.16);border-radius:16px;padding:14px;margin:8px 0;font-size:25px;font-weight:800;text-align:center;overflow-wrap:anywhere}
+.ex,.tr{border-radius:16px;padding:14px;margin-top:12px;background:#222}.tr{border-left:5px solid #ffb020}.ex b,.tr b{display:block;font-size:15px;color:#aaa;margin-bottom:4px}
+.pic text{font-size:18px}
+.light .bc{background:#eee}.light .ex,.light .tr{background:#fff}.light .ex b,.light .tr b{color:#555}
+</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
 .grid button{height:68px;border-radius:18px;font-size:22px;padding:0;text-align:center;font-weight:800}
 .grid .no{opacity:.28}
@@ -78,7 +87,7 @@ m:{
   {title:'№4. Классическая вероятность',say:'Работает, когда все исходы равновозможны. Считаем «сколько нужно» и делим на «сколько всего».',formulas:['P = m / n','0 ≤ P ≤ 1','P(не A) = 1 − P(A)'],example:'9 билетов из 25 → P = 0,36',trap:'Если спрашивают «не попадётся», не забудь вычесть из 1.',kind:'bar'}
 ],
 5:[
-  {title:'№5. Независимые и совместные события',say:'Сначала определи союз по смыслу: «И» (оба события) — умножаем, «ИЛИ» (хотя бы одно из несовместных) — складываем.',formulas:['P(A и B) = P(A)·P(B)','P(A или B) = P(A) + P(B)','P(хотя бы одно) = 1 − P(ни одного)'],example:'Два выстрела по 0,6 → оба мимо: 0,4·0,4 = 0,16',trap:'Для «хотя бы одного» быстрее посчитать противоположное событие.',kind:'bar'}
+  {title:'№5. Независимые и совместные события',say:'Сначала определи союз по смыслу: «И» (оба события) — умножаем, «ИЛИ» (хотя бы одно из несовместных) — складываем.',formulas:['P(A и B) = P(A)·P(B)','Несовместные: P(A или B) = P(A) + P(B)','P(хотя бы одно) = 1 − P(ни одного)'],example:'Два выстрела по 0,6 → оба мимо: 0,4·0,4 = 0,16',trap:'Для «хотя бы одного» быстрее посчитать противоположное событие.',kind:'bar'}
 ],
 6:[
   {title:'№6. Показательные и иррациональные',say:'В показательных уравниваем основания; в иррациональных возводим в квадрат и проверяем знак правой части.',formulas:['a^f = a^g ⇒ f = g (a > 0, a ≠ 1)','√A = B ⇒ A = B² и B ≥ 0'],example:'2^(x−3) = 16 → x − 3 = 4 → x = 7',trap:'Корень чётной степени не может быть отрицательным.',kind:'steps'},
@@ -183,24 +192,15 @@ function makeRichCardPng(card){
   return c.toDataURL('image/png');
 }
 
-function theoryImgs(t){
-  const list=RICH[t.h] || NUM_THEORY[t.s]?.[t.num] || [{
-    title:`№${t.num}. ${t.h}`,
-    say:t.t,
-    formulas:[t.q?.[0]?.[2]||''],
-    example:t.q?.[0]?`${t.q[0][0]} → ${t.q[0][1]}`:'',
-    trap:'Внимательно читай вопрос.',
-    kind:'steps'
-  }];
-  return list.map((card,idx)=>{
-    const file=`assets/theory/${t.s}${t.num}-${slug(t.h)}-${idx+1}.png`;
-    const fb=makeRichCardPng(card);
-    return `<img class="card-img" src="${file}" alt="${card.title}" onerror="this.onerror=null;this.src='${fb}'">`;
-  }).join('');
+function bigCard(c){
+  const f=(c.formulas||[]).filter(Boolean).flatMap(x=>x.split(' | '));
+  return `<div class="bc"><h3>${c.title.replace(/^№\d+\.\s*/,'')}</h3>${c.say?`<p>${c.say}</p>`:''}${f.map(x=>`<div class="fm">${x}</div>`).join('')}${c.example?`<div class="ex"><b>Пример</b>${c.example}</div>`:''}${c.trap?`<div class="tr"><b>⚠ Не попадись</b>${c.trap}</div>`:''}</div>`;
 }
-
-
-/* ====== КИНОШНЫЕ АНИМАЦИИ (2 штуки, 60fps Canvas) ====== */
+function theoryImgs(t){
+  const own=RICH[t.h],all=NUM_THEORY[t.s]?.[t.num]||[];
+  const list=own?[...own,...all.filter(c=>!own.some(r=>r.title===c.title))]:all.length?all:[{title:t.h,say:t.t,formulas:[],example:t.q[0][0]+' Ответ: '+t.q[0][1]}];
+  return list.map(bigCard).join('');
+}
 let cineRaf=null;
 function stopCine(){if(cineRaf){cancelAnimationFrame(cineRaf);cineRaf=null;}}
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
@@ -1007,10 +1007,7 @@ window.num=(s,n)=>{
       v.innerHTML=`<button onclick="list('${s}')">‹ Номера</button><h1>№${n}</h1><div class="c">Темы пока не добавлены.</div>`;
       return;
     }
-    v.innerHTML=`<button onclick="list('${s}')">‹ Номера</button><h1>№${n}</h1><div class="theory-stack">${cards.map((c,idx)=>{
-      const file=`assets/theory/${s}${n}-${idx+1}.png`;
-      return `<img class="card-img" src="${file}" alt="${c.title}" onerror="this.onerror=null;this.src='${makeRichCardPng(c)}'">`;
-    }).join('')}</div>`;
+    v.innerHTML=`<button onclick="list('${s}')">‹ Номера</button><h1>№${n}</h1><div class="theory-stack">${cards.map(bigCard).join('')}</div>`;
     return;
   }
   if(topics.length===1) return open_(topics[0].i);
@@ -1037,14 +1034,7 @@ window.open_=(i,step='theory')=>{stopCine();
   `;
 
   if(step==='theory'){
-    const extraBlocks=(NUM_THEORY[t.s]?.[t.num]||[]).filter(c=>!(RICH[t.h]||[]).some(r=>r.title===c.title));
-    const extraImgs=extraBlocks.map((card,idx)=>`<img class="card-img" src="assets/theory/${t.s}${t.num}-base-${idx+1}.png" alt="${card.title}" onerror="this.onerror=null;this.src='${makeRichCardPng(card)}'">`).join('');
-    v.innerHTML=`${navHtml}<h1>№${t.num}. ${t.h}</h1><div class="theory-stack" id="thStack">${pic(t.h)}${theoryImgs(t)}${extraImgs}</div><div class="pager"><button class="btn-red w" onclick="open_(${i},'practice')">Перейти к практике →</button></div>`;
-    const st=document.getElementById('thStack');
-    const MAP_NUM={1:'pythagoras',2:'vectors',3:'cone',4:'prob',5:'complex_prob',6:'equation',7:'powers',8:'tangent',9:'formula',10:'word',11:'graphs',12:'derivative'};
-    if(t.h==='Вписанный и центральный углы') mountCinema(st,'inscribed');
-    else if(t.s==='m' && MAP_NUM[t.num]) mountCinema(st,MAP_NUM[t.num]);
-    else stopCine();
+    v.innerHTML=`${navHtml}<h1>${t.h}</h1><div class="theory-stack">${pic(t.h)}${theoryImgs(t)}</div><button class="btn-red w" onclick="open_(${i},'practice')">Перейти к практике →</button>`;
     return;
   }
 

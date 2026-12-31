@@ -20,7 +20,7 @@ if(ok){mark();const wait=[3,7,21][e.step++];if(wait)e.due=day(wait);else err=err
 $('res').textContent=(ok?'✓ Верно. ':'✗ Неверно. ')+e.q[2]+'. Ответ: '+e.q[1];$('ans').textContent='Дальше';$('ans').onclick=review}};
 function pick(accept,done){const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>i.files[0]&&done(i.files[0]);i.click()}
 const photo=(key,max)=>pick('image/*',f=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);me_[key]=c.toDataURL('image/jpeg',.82);try{keep()}catch(e){alert('Не хватило места для картинки')}me()};im.src=URL.createObjectURL(f)});
-const KEYS=['done','me','err','days'];
+const KEYS=['done','me','err','days','mock','p2','ui'];window.markDay=mark;
 const oldMe=me;me=()=>{oldMe();v.querySelector('h1').replaceWith(header());$('nm').placeholder='Ник';$('nm').previousSibling.textContent='Ник';
 v.querySelector('.head').insertAdjacentHTML('afterend','<button id="av">Сменить аватарку</button> <button id="bn">Сменить баннер</button>');
 $('av').onclick=()=>photo('ava',256);$('bn').onclick=()=>photo('banner',900);
