@@ -183,4 +183,4 @@ jobs:
           fi
       - run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
-        with: {name: EGE, path: app/build/outputs/apk/debug/app-debug.
+        with: {name: EGE, path: app/build/outputs/apk/debug/app-debug.apk}
