@@ -198,7 +198,7 @@ function bigCard(c){
 }
 function theoryImgs(t){
   const own=RICH[t.h],all=NUM_THEORY[t.s]?.[t.num]||[];
-  const list=own?[...own,...all.filter(c=>!own.some(r=>r.title===c.title))]:all.length?all:[{title:t.h,say:t.t,formulas:[],example:t.q[0][0]+' Ответ: '+t.q[0][1]}];
+  const list=own?[...own,...all.filter(c=>!own.some(r=>r.title===c.title))]:all.length?all:[{title:t.h,say:t.t,formulas:t.f||[],example:t.q[0][0]+' Ответ: '+t.q[0][1]}];
   return list.map(bigCard).join('');
 }
 let cineRaf=null;

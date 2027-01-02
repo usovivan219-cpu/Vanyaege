@@ -1,0 +1,186 @@
+name: EGE APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: Create project
+        run: |
+          J=app/src/main/java/com/vanya/ege
+          mkdir -p $J app/src/main/assets
+          cp index.html tasks.js wave.js extra.js fx.js plus.js learn.js exam.js part2.js core.js vis.js course.js plan.js streak.js app/src/main/assets/
+          cat > settings.gradle <<'X'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          X
+          echo "plugins { id 'com.android.application' version '8.7.3' apply false }" > build.gradle
+          cat > app/build.gradle <<'X'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'com.vanya.ege'
+            compileSdk 34
+            signingConfigs { debug { storeFile rootProject.file('ege.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
+            defaultConfig { applicationId 'com.vanya.ege'; minSdk 26; targetSdk 34; versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer); versionName '0.1' }
+          }
+          X
+          cat > app/src/main/AndroidManifest.xml <<'X'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.VIBRATE"/>
+            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+            <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+            <application android:label="ЕГЭ" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+              <service android:name=".Notify" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+                <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+              </service>
+            </application>
+          </manifest>
+          X
+          echo 'package com.vanya.ege; public class Notify extends android.service.notification.NotificationListenerService {}' > $J/Notify.java
+          cat > $J/MainActivity.java <<'X'
+          package com.vanya.ege;
+          import android.app.Activity;
+          import android.content.*;
+          import android.graphics.Bitmap;
+          import android.media.MediaMetadata;
+          import android.media.audiofx.Visualizer;
+          import android.media.session.*;
+          import android.os.*;
+          import android.util.Base64;
+          import android.webkit.*;
+          import org.json.JSONObject;
+
+          public class MainActivity extends Activity {
+            WebView w; ValueCallback<android.net.Uri[]> files; String backup = ""; MediaController mc; Visualizer vis; String last = "";
+            final Handler h = new Handler(Looper.getMainLooper());
+            final Runnable poll = new Runnable() { public void run() { push(); h.postDelayed(this, 1000); } };
+            protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              w = new WebView(this); setContentView(w);
+              w.getSettings().setJavaScriptEnabled(true);
+              w.getSettings().setDomStorageEnabled(true);
+              w.setWebChromeClient(new WebChromeClient() {
+                public boolean onShowFileChooser(WebView v, ValueCallback<android.net.Uri[]> cb, FileChooserParams params) {
+                  if (files != null) files.onReceiveValue(null);
+                  files = cb;
+                  Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE);
+                  i.setType(java.util.Arrays.toString(params.getAcceptTypes()).contains("image") ? "image/*" : "*/*");
+                  startActivityForResult(i, 1);
+                  return true;
+                }
+              });
+              w.addJavascriptInterface(new Bridge(), "Native");
+              w.setWebViewClient(new WebViewClient() { public void onPageFinished(WebView v, String u) { last = ""; } });
+              w.loadUrl("file:///android_asset/index.html");
+              requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 1);
+            }
+            protected void onResume() { super.onResume(); h.post(poll); listen(); }
+            protected void onPause() { h.removeCallbacks(poll); if (vis != null) { vis.release(); vis = null; } super.onPause(); }
+            public void onRequestPermissionsResult(int c, String[] p, int[] r) { listen(); }
+            void listen() {
+              if (vis != null || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != 0) return;
+              try {
+                vis = new Visualizer(0);
+                vis.setEnabled(false);
+                vis.setCaptureSize(Visualizer.getCaptureSizeRange()[1]);
+                vis.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
+                  public void onWaveFormDataCapture(Visualizer v, byte[] d, int r) {}
+                  public void onFftDataCapture(Visualizer v, byte[] f, int r) {
+                    int[] e = {1,2,3,4,6,9,13,20,30,46,70,110,220};
+                    StringBuilder s = new StringBuilder("[");
+                    for (int i = 0; i < 12; i++) s.append(i > 0 ? "," : "").append(band(f, e[i], e[i + 1] - 1));
+                    w.evaluateJavascript("window.vfAudio&&vfAudio(" + band(f, 1, 5) + "," + band(f, 6, 46) + "," + band(f, 47, 220) + "," + s + "])", null);
+                  }
+                }, Visualizer.getMaxCaptureRate(), false, true);
+                vis.setEnabled(true);
+              } catch (Exception e) { if (vis != null) vis.release(); vis = null; }
+            }
+            static float band(byte[] f, int from, int to) {
+              double s = 0; int n = 0;
+              for (int k = from; k <= to && 2 * k + 1 < f.length; k++) { double m = Math.hypot(f[2 * k], f[2 * k + 1]); s += m * m; n++; }
+              return n == 0 ? 0f : (float) Math.min(1.0, Math.sqrt(s / n) / 80.0);
+            }
+            public void onBackPressed() {
+              w.evaluateJavascript("window.vfBack?vfBack():false", r -> { if (!"true".equals(r)) finish(); });
+            }
+            protected void onActivityResult(int req, int res, Intent data) {
+              if (req == 1 && files != null) { files.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data)); files = null; }
+              if (req == 2 && res == RESULT_OK && data != null) {
+                try (java.io.OutputStream o = getContentResolver().openOutputStream(data.getData())) { o.write(backup.getBytes("UTF-8")); } catch (Exception e) { }
+              }
+            }
+            void push() {
+              String t = "", a = "", art = ""; boolean p = false; mc = null;
+              try {
+                MediaSessionManager m = (MediaSessionManager) getSystemService(MEDIA_SESSION_SERVICE);
+                for (MediaController c : m.getActiveSessions(new ComponentName(this, Notify.class))) {
+                  if (!"ru.yandex.music".equals(c.getPackageName())) continue;
+                  mc = c;
+                  p = c.getPlaybackState() != null && c.getPlaybackState().getState() == PlaybackState.STATE_PLAYING;
+                  MediaMetadata d = c.getMetadata();
+                  if (d == null) break;
+                  t = d.getString(MediaMetadata.METADATA_KEY_TITLE);
+                  a = d.getString(MediaMetadata.METADATA_KEY_ARTIST);
+                  Bitmap i = d.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+                  if (i == null) i = d.getBitmap(MediaMetadata.METADATA_KEY_ART);
+                  if (i != null) {
+                    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                    Bitmap.createScaledBitmap(i, 256, 256, true).compress(Bitmap.CompressFormat.JPEG, 80, o);
+                    art = "data:image/jpeg;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
+                  }
+                  break;
+                }
+              } catch (Exception e) { }
+              String s = JSONObject.quote(t == null ? "" : t) + "," + JSONObject.quote(a == null ? "" : a) + "," + JSONObject.quote(art) + "," + p;
+              if (!s.equals(last)) { last = s; w.evaluateJavascript("window.onTrack&&onTrack(" + s + ")", null); }
+            }
+            class Bridge {
+              @JavascriptInterface public void openUrl(String u) { h.post(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u))); } catch (Exception e) { }
+              }); }
+              @JavascriptInterface public void saveFile(String name, String text) { h.post(() -> {
+                backup = text;
+                startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name), 2);
+              }); }
+              @JavascriptInterface public String getProgress() {
+                MediaController c = mc;
+                if (c == null || c.getPlaybackState() == null || c.getMetadata() == null) return "0,0";
+                PlaybackState s = c.getPlaybackState();
+                long p = s.getPosition();
+                if (s.getState() == PlaybackState.STATE_PLAYING) p += (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
+                return p + "," + c.getMetadata().getLong(MediaMetadata.METADATA_KEY_DURATION);
+              }
+              @JavascriptInterface public void seek(double ms) { h.post(() -> { if (mc != null) mc.getTransportControls().seekTo((long) ms); }); }
+              @JavascriptInterface public void playPause() { h.post(() -> { if (mc == null) return;
+                if (mc.getPlaybackState() != null && mc.getPlaybackState().getState() == PlaybackState.STATE_PLAYING) mc.getTransportControls().pause();
+                else mc.getTransportControls().play(); }); }
+              @JavascriptInterface public void next() { h.post(() -> { if (mc != null) mc.getTransportControls().skipToNext(); }); }
+              @JavascriptInterface public void prev() { h.post(() -> { if (mc != null) mc.getTransportControls().skipToPrevious(); }); }
+              @JavascriptInterface public void access() { h.post(() -> startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))); }
+            }
+          }
+          X
+      - name: Signing key
+        run: |
+          if [ ! -f ege.keystore ]; then
+            keytool -genkeypair -keystore ege.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname CN=EGE
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add ege.keystore
+            git commit -m "Add signing key"
+            git push
+          fi
+      - run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: {name: EGE, path: app/build/outputs/apk/debug/app-debug.apk}
